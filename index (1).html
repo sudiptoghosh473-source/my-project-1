@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FF Elite | Pro Arena</title>
+    <audio id="notif-sound" src="https://assets.mixkit.co/active_storage/sfx/2869/2869-preview.mp3" preload="auto"></audio>
+    <style>
+        :root {
+            --primary: #00ffcc; --danger: #ff4b2b; --warning: #ffcc00;
+            --dark: #0a0b10; --card: #161b22; --text: #ffffff; --gray: #8b949e; --whatsapp: #25d366;
+            --bronze: #cd7f32; --silver: #c0c0c0; --gold: #ffd700; --elite: #e5e4e2;
+        }
+
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--dark); color: var(--text); padding-bottom: 90px; }
+        .hidden { display: none !important; }
+
+        /* --- ELITE BADGE STYLES --- */
+        .elite-verify {
+            display: inline-flex; align-items: center; justify-content: center;
+            background: linear-gradient(45deg, var(--gold), #fff);
+            color: #000; font-size: 8px; width: 14px; height: 14px;
+            border-radius: 50%; margin-left: 5px; font-weight: bold;
+            box-shadow: 0 0 8px var(--gold); animation: pulse-elite 2s infinite;
+        }
+        @keyframes pulse-elite { 0% { transform: scale(1); } 50% { transform: scale(1.2); } 100% { transform: scale(1); } }
+
+        /* --- PLAYER LIST MODAL STYLES --- */
+        #player-list-modal {
+            position: fixed; top:0; left:0; width:100%; height:100%;
+            background: rgba(0,0,0,0.9); z-index: 2000; display: flex;
+            justify-content: center; align-items: center;
+        }
+        .modal-content {
+            background: var(--card); width: 90%; max-width: 400px;
+            max-height: 70vh; border-radius: 20px; border: 1px solid #333;
+            padding: 20px; overflow-y: auto; position: relative;
+        }
+
+        /* --- PODIUM GALLERY STYLES --- */
+        .podium-container {
+            display: flex; justify-content: space-around; align-items: flex-end;
+            padding: 20px 0; margin-bottom: 20px; background: rgba(255,255,255,0.03);
+            border-radius: 15px; border: 1px solid #333;
+        }
+        .podium-card { text-align: center; flex: 1; }
+        .podium-avatar {
+            width: 50px; height: 50px; border-radius: 50%; border: 3px solid;
+            margin: 0 auto 5px; display: flex; align-items: center; justify-content: center;
+            font-size: 24px; background: #111; position: relative;
+        }
+        .podium-1 .podium-avatar { border-color: var(--gold); width: 70px; height: 70px; font-size: 35px; box-shadow: 0 0 15px var(--gold); }
+        .podium-2 .podium-avatar { border-color: var(--silver); }
+        .podium-3 .podium-avatar { border-color: var(--bronze); }
+        .podium-name { font-size: 12px; font-weight: bold; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 5px; }
+        .podium-amt { color: var(--primary); font-size: 11px; font-weight: bold; }
+
+        .live-dot {
+            height: 8px; width: 8px; background-color: var(--danger);
+            border-radius: 50%; display: inline-block; margin-right: 5px;
+            animation: blink 1s infinite;
+        }
+        @keyframes blink { 0% { opacity: 1; } 50% { opacity: 0.3; } 100% { opacity: 1; } }
+
+        .auth-container {
+            width: 90%; max-width: 400px; background: var(--card); border-radius: 20px;
+            padding: 30px; border: 1px solid #30363d; box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+        }
+        .auth-tabs { display: flex; margin-bottom: 20px; border-bottom: 1px solid #333; }
+        .auth-tab { flex: 1; padding: 10px; text-align: center; cursor: pointer; color: var(--gray); font-weight: bold; }
+        .auth-tab.active { color: var(--primary); border-bottom: 2px solid var(--primary); }
+        .forgot-link { font-size: 12px; color: var(--primary); cursor: pointer; display: block; margin-top: 10px; text-align: right; }
+
+        .rank-badge {
+            font-size: 10px; padding: 3px 8px; border-radius: 20px; 
+            font-weight: bold; text-transform: uppercase; margin-left: 5px;
+            display: inline-block; border: 1px solid rgba(255,255,255,0.2);
+        }
+        .rank-bronze { background: var(--bronze); color: #000; }
+        .rank-silver { background: var(--silver); color: #000; }
+        .rank-gold { background: var(--gold); color: #000; }
+        .rank-elite { background: var(--elite); color: #000; box-shadow: 0 0 10px var(--primary); }
+
+        .xp-container { width: 100%; background: #0d1117; border-radius: 10px; height: 8px; margin: 10px 0; overflow: hidden; border: 1px solid #333; }
+        .xp-bar { height: 100%; background: var(--primary); width: 0%; transition: 0.5s; }
+
+        .copy-box {
+            display: inline-flex; align-items: center; gap: 4px;
+            background: rgba(0, 255, 204, 0.1); padding: 2px 6px;
+            border-radius: 4px; border: 1px dashed var(--primary);
+            cursor: pointer; transition: 0.2s; color: var(--primary);
+            font-family: monospace; font-size: 12px;
+        }
+        .copy-box:active { background: var(--primary); color: #000; transform: scale(0.95); }
+
+        #notification-container { position: fixed; top: 80px; right: 20px; z-index: 9999; width: 280px; pointer-events: none; }
+        .notif-toast { 
+            background: var(--card); border-left: 4px solid var(--primary); padding: 15px; 
+            margin-bottom: 10px; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,0.5); 
+            color: white; font-size: 13px; animation: slideIn 0.4s ease-out; pointer-events: auto;
+        }
+        @keyframes slideIn { from { transform: translateX(110%); } to { transform: translateX(0); } }
+
+        .nav-item { position: relative; }
+        .badge { 
+            position: absolute; top: -2px; right: 15px; background: var(--danger); 
+            color: white; font-size: 10px; min-width: 15px; height: 15px; 
+            border-radius: 50%; display: flex; align-items: center; justify-content: center; 
+            font-weight: bold; border: 2px solid var(--card);
+        }
+
+        #waiting-overlay { position: fixed; top:0; left:0; width:100%; height:100%; background: rgba(0,0,0,0.9); z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .loader { border: 4px solid #f3f3f3; border-top: 4px solid var(--primary); border-radius: 50%; width: 40px; height: 40px; animation: spin 1s linear infinite; }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        header { padding: 15px 20px; background: var(--card); display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; position: sticky; top: 0; z-index: 100; }
+        .wallet-btn-head { background: rgba(0, 255, 204, 0.1); border: 1px solid var(--primary); padding: 5px 12px; border-radius: 12px; cursor: pointer; display: flex; align-items: center; gap: 8px; }
+ 
+        .container { padding: 20px; }
+        .glass-card { background: var(--card); padding: 25px; border-radius: 20px; width: 85%; max-width: 380px; border: 1px solid #30363d; text-align: center; }
+        .full-screen { height: 100vh; display: flex; justify-content: center; align-items: center; background: radial-gradient(#1a1a2e, #0a0b10); }
+
+        input { width: 100%; padding: 12px; margin: 8px 0; background: #0d1117; border: 1px solid #30363d; color: white; border-radius: 8px; box-sizing: border-box; }
+        .btn { background: var(--primary); color: #000; border: none; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-whatsapp { background: var(--whatsapp); color: white; padding: 12px; width: 100%; border-radius: 8px; font-weight: bold; cursor: pointer; border:none; display: flex; align-items: center; justify-content: center; gap: 10px; margin-top: 10px; }
+        .btn-sm { padding: 6px 10px; font-size: 11px; width: auto; margin: 2px; border:none; border-radius: 4px; cursor: pointer; }
+
+        .wallet-toggle { display: flex; background: #0d1117; border-radius: 12px; padding: 5px; margin-bottom: 20px; border: 1px solid #333; }
+        .toggle-btn { flex: 1; padding: 10px; text-align: center; border-radius: 8px; cursor: pointer; font-weight: bold; color: var(--gray); }
+        .toggle-btn.active { background: var(--primary); color: #000; }
+
+        .match-card { background-size: cover; background-position: center; border-radius: 15px; margin-bottom: 15px; border: 1px solid #333; position: relative; overflow: hidden; min-height: 140px;}
+        .match-content { position: absolute; bottom:0; width:100%; background: linear-gradient(transparent, rgba(0,0,0,0.9)); padding: 15px; box-sizing: border-box; }
+ 
+        .admin-section { background: #1c2128; padding: 15px; border-radius: 12px; margin-bottom: 20px; border: 1px solid #333; }
+        .history-item { background: #0d1117; padding: 12px; border-radius: 8px; margin-bottom: 8px; border-left: 4px solid var(--primary); display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+
+        .status-badge { font-size: 9px; padding: 2px 6px; border-radius: 4px; text-transform: uppercase; font-weight: bold; margin-left: 5px;}
+        .status-pending { background: var(--warning); color: #000; }
+        .status-resolved { background: var(--primary); color: #000; }
+        .status-cancelled { background: var(--danger); color: #fff; }
+
+        .qr-display { background: white; padding: 10px; border-radius: 10px; width: 180px; height: 180px; margin: 10px auto; display: flex; align-items: center; justify-content: center; overflow: hidden; }
+        .qr-display img { width: 100%; height: 100%; object-fit: contain; }
+
+        nav {
+            position: fixed; bottom: 0; width: 100%; background: var(--card);
+            display: flex; justify-content: space-around; padding: 8px 0;
+            border-top: 1px solid #333; height: 65px; align-items: center; z-index: 1000;
+        }
+        .nav-item { color: var(--gray); font-size: 10px; text-align: center; cursor: pointer; flex: 1; transition: 0.3s; }
+        .nav-icon { font-size: 20px; display: block; margin-bottom: 2px; }
+        .nav-item.active { color: var(--primary); transform: translateY(-3px); }
+        .nav-item.active .nav-icon { text-shadow: 0 0 10px var(--primary); }
+
+        .profile-card { background: var(--card); border-radius: 15px; padding: 20px; position: relative; border: 1px solid #333; margin-top: 10px; text-align: center; }
+        .edit-icon { position: absolute; top: 15px; right: 15px; cursor: pointer; font-size: 20px; color: var(--gray); }
+        .profile-pic { width: 80px; height: 80px; border-radius: 50%; border: 2px solid var(--primary); object-fit: cover; margin-bottom: 10px; }
+        .default-avatar { font-size: 60px; margin-bottom: 10px; display: block; }
+    </style>
+</head>
+<body>
+
+    <div id="player-list-modal" class="hidden">
+        <div class="modal-content">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h4 id="modal-match-title" style="margin:0; color:var(--primary);">Participants</h4>
+                <span style="cursor:pointer; font-size:20px;" onclick="closePlayerModal()">✖</span>
+            </div>
+            <input type="text" id="modal-player-search" placeholder="🔍 Search player name or UID..." oninput="filterModalPlayers()" style="margin-bottom: 15px; font-size: 12px;">
+            <div id="modal-player-list"></div>
+        </div>
+    </div>
+
+    <div id="waiting-overlay" class="hidden"><div class="loader"></div></div>
+    
+    <div id="notification-container"></div>
+
+    <div id="page-login" class="full-screen">
+        <div class="auth-container">
+            <h2 style="color:var(--primary); text-align: center; margin-bottom: 25px;">FF ELITE</h2>
+            
+            <div id="auth-main-view">
+                <div class="auth-tabs">
+                    <div id="tab-login" class="auth-tab active" onclick="toggleAuth('login')">LOGIN</div>
+                    <div id="tab-signup" class="auth-tab" onclick="toggleAuth('signup')">SIGN UP</div>
+                </div>
+
+                <div id="form-login">
+                    <input type="email" id="log-email" placeholder="Email Address">
+                    <input type="password" id="log-pass" placeholder="Password">
+                    <span class="forgot-link" onclick="showForgot()">Forgot Password?</span>
+                    <button class="btn" style="margin-top:20px" onclick="appLogin()">LOGIN</button>
+                </div>
+
+                <div id="form-signup" class="hidden">
+                    <input type="text" id="sig-ign" placeholder="In-Game Name">
+                    <input type="text" id="sig-uid" placeholder="UID (Game ID)">
+                    <input type="email" id="sig-email" placeholder="Email Address">
+                    <input type="password" id="sig-pass" placeholder="Create Password">
+                    <button class="btn" style="margin-top:20px" onclick="appSignup()">CREATE ACCOUNT</button>
+                </div>
+            </div>
+
+            <div id="auth-forgot-view" class="hidden">
+                <h4 style="text-align:center">Reset Password</h4>
+                <p style="font-size:12px; color:var(--gray); text-align:center">Enter your registered email to receive an OTP.</p>
+                <input type="email" id="forgot-email" placeholder="Email Address">
+                <button class="btn" onclick="sendOTP()">SEND OTP</button>
+                <button class="btn-sm" style="width:100%; margin-top:10px; background:transparent; color:white;" onclick="hideForgot()">Back to Login</button>
+            </div>
+
+            <div id="auth-otp-view" class="hidden">
+                <h4 style="text-align:center">Verify OTP</h4>
+                <p style="font-size:12px; color:var(--gray); text-align:center">Check your inbox for the 4-digit code.</p>
+                <input type="number" id="otp-input" placeholder="0000">
+                <button class="btn" onclick="verifyOTP()">VERIFY & LOGIN</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="page-admin-lock" class="full-screen hidden">
+        <div class="glass-card">
+            <h2 style="color:var(--warning)">ADMIN ACCESS</h2>
+            <input type="password" id="admin-pin" placeholder="Enter PIN">
+            <button class="btn" style="background:var(--warning)" onclick="verifyAdmin()">UNLOCK</button>
+            <button class="btn" style="background:transparent; color:white; margin-top:10px;" onclick="closeAdminLock()">Back</button>
+        </div>
+    </div>
+
+    <div id="app-main" class="hidden">
+        <header>
+            <div><small style="color:var(--gray)">Welcome</small><br><b id="user-ign">---</b></div>
+            <div class="wallet-btn-head" onclick="switchTab('wallet')">
+                <div style="text-align:right"><small style="color:var(--gray)">Wallet</small><br><b id="user-balance" style="color:var(--primary)">₹0</b></div>
+                <div style="font-size: 20px;">💳</div>
+            </div>
+        </header>
+
+        <div id="tab-home" class="container tab-content">
+            <h3 style="margin-top:0">Available Matches</h3>
+            <div class="search-container">
+                <input type="text" id="match-search" placeholder="🔍 Search match by name..." oninput="renderMatches()">
+            </div>
+            <div id="match-display-list"></div>
+        </div>
+
+        <div id="tab-ranks" class="container tab-content hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+                <h3 style="margin:0">🏆 Global Top 100</h3>
+                <small style="color:var(--gray);"><span class="live-dot"></span> LIVE REFRESH</small>
+            </div>
+
+            <div id="podium-gallery" class="podium-container">
+                <div class="podium-card podium-2">
+                    <div class="podium-avatar" id="p2-img">🥈</div>
+                    <span class="podium-name" id="p2-name">---</span>
+                    <span class="podium-amt" id="p2-amt">₹0</span>
+                </div>
+                <div class="podium-card podium-1">
+                    <div class="podium-avatar" id="p1-img">🥇</div>
+                    <span class="podium-name" id="p1-name">---</span>
+                    <span class="podium-amt" id="p1-amt">₹0</span>
+                </div>
+                <div class="podium-card podium-3">
+                    <div class="podium-avatar" id="p3-img">🥉</div>
+                    <span class="podium-name" id="p3-name">---</span>
+                    <span class="podium-amt" id="p3-amt">₹0</span>
+                </div>
+            </div>
+
+            <div id="leaderboard-list"></div>
+        </div>
+
+        <div id="tab-wallet" class="container tab-content hidden">
+            <div class="wallet-toggle">
+                <div id="tgl-dep" class="toggle-btn active" onclick="toggleWallet('dep')">DEPOSIT</div>
+                <div id="tgl-wit" class="toggle-btn" onclick="toggleWallet('wit')">WITHDRAWAL</div>
+            </div>
+            <div id="wallet-dep-section">
+                <div class="admin-section" style="text-align: center;">
+                    <h4 style="margin:0; color:var(--primary)">Pay via QR</h4>
+                    <div class="qr-display" id="player-qr-view"><small style="color:black">No QR Image Set</small></div>
+                    <input type="number" id="dep-amt" placeholder="Amount (₹)">
+                    <input type="text" id="dep-ref" placeholder="Transaction Ref ID">
+                    <button class="btn" onclick="submitDeposit()">Submit Deposit</button>
+                </div>
+            </div>
+            <div id="wallet-wit-section" class="hidden">
+                <div class="admin-section">
+                    <h4 style="margin:0; color:var(--danger)">Request Payout</h4>
+                    <input type="number" id="wit-amt" placeholder="Amount (₹)">
+                    <input type="text" id="wit-upi" placeholder="UPI ID">
+                    <button class="btn btn-danger" onclick="submitWithdrawal()">Request Withdraw</button>
+                </div>
+            </div>
+            <h4 style="margin-left:5px">Wallet History</h4>
+            <div id="wallet-history-list"></div>
+        </div>
+
+        <div id="tab-history" class="container tab-content hidden">
+            <h3>Match History</h3>
+            <div id="history-display-list"></div>
+            <div class="admin-section" style="margin-top:20px; text-align:center;">
+                <h4 style="margin:0 0 10px 0;">Need Help?</h4>
+                <button class="btn-whatsapp" onclick="contactSupport()">
+                    <span>💬</span> WhatsApp Support
+                </button>
+            </div>
+        </div>
+
+        <div id="tab-notifs" class="container tab-content hidden">
+            <h3>Notifications</h3>
+            <div id="notification-list"></div>
+            <button class="btn btn-sm" style="width:100%; margin-top:10px; background:#333; color:white;" onclick="clearNotifs()">Clear All Alerts</button>
+        </div>
+
+        <div id="tab-profile" class="container tab-content hidden">
+            <h3>Player Profile</h3>
+            <div class="profile-card">
+                <span class="edit-icon" onclick="toggleEditProfile()">⚙️</span>
+                <div id="profile-view">
+                    <div id="avatar-container">
+                        <span class="default-avatar">👤</span>
+                    </div>
+                    <h2 id="prof-ign" style="margin:5px 0; color:var(--primary)">---</h2>
+                    <div id="rank-display"></div>
+                    <p style="color:var(--gray); margin:10px 0 0 0; font-size:12px;">XP Progression</p>
+                    <div class="xp-container"><div id="xp-bar" class="xp-bar"></div></div>
+                    <small id="xp-text" style="color:var(--gray)">0 / 5 Matches</small>
+                    <p style="color:var(--gray); margin-top:10px;">UID: <span id="prof-uid">---</span></p>
+                </div>
+                <div id="profile-edit" class="hidden">
+                    <h4>Customize Profile</h4>
+                    <input type="text" id="edit-pic-url" placeholder="Profile Pic URL">
+                    <input type="text" id="edit-ign" placeholder="New Name">
+                    <input type="text" id="edit-uid" placeholder="New UID">
+                    <button class="btn btn-sm" onclick="saveProfile()">Save Changes</button>
+                    <button class="btn-sm" style="background:#333; color:white;" onclick="toggleEditProfile()">Cancel</button>
+                </div>
+            </div>
+            <div style="margin-top: 30px;">
+                <button class="btn btn-danger" onclick="userLogout()">LOGOUT ACCOUNT</button>
+            </div>
+        </div>
+
+        <div id="tab-admin" class="container tab-content hidden">
+            <h2 style="color:var(--primary)">Admin Center</h2>
+            
+            <div class="admin-section" style="border: 1px solid var(--primary);">
+                <h4 style="color:var(--primary); margin-top:0;">Instant Payout (Manual)</h4>
+                <input type="text" id="admin-pay-uid" placeholder="Enter Player UID">
+                <input type="number" id="admin-pay-amt" placeholder="Enter Amount (₹)">
+                <button class="btn" style="background:var(--primary)" onclick="adminPayByUID()">SEND FUNDS</button>
+            </div>
+
+            <div class="admin-section">
+                <h4>System Management</h4>
+                <button class="btn btn-danger" onclick="adminClearHistory()">Clear All History</button>
+            </div>
+            <div class="admin-section">
+                <h4>Payment & Support QR</h4>
+                <input type="text" id="admin-qr-url" placeholder="Paste QR Image URL here">
+                <input type="text" id="admin-wa-num" placeholder="WhatsApp Number (91...)">
+                <button class="btn btn-sm" style="background:var(--primary)" onclick="saveSettings()">Save QR & Support</button>
+            </div>
+            <div class="admin-section">
+                <h4>Pending Actions</h4>
+                <p>Deposits:</p><div id="admin-dep-list"></div>
+                <p>Withdrawals:</p><div id="admin-wit-list"></div>
+            </div>
+            <div class="admin-section">
+                <h4>Create Match</h4>
+                <input type="text" id="m-title" placeholder="Title">
+                <input type="number" id="m-fee" placeholder="Fee">
+                <input type="number" id="m-limit" placeholder="Limit">
+                <input type="text" id="m-bg" placeholder="BG Image URL">
+                <button class="btn" onclick="adminAddMatch()">Create Match</button>
+            </div>
+            <div class="admin-section">
+                <h4>Manage Matches</h4>
+                <div id="admin-match-manage-list"></div>
+            </div>
+        </div>
+
+        <nav>
+            <div class="nav-item active" onclick="switchTab('home')">
+                <span class="nav-icon">🎮</span>Matches
+            </div>
+            <div class="nav-item" onclick="switchTab('ranks')">
+                <span class="nav-icon">🏆</span>Ranks
+            </div>
+            <div class="nav-item" onclick="switchTab('notifs')">
+                <span id="notif-badge" class="badge hidden">0</span>
+                <span class="nav-icon">🔔</span>Alerts
+            </div>
+            <div class="nav-item" onclick="switchTab('history')">
+                <span class="nav-icon">📜</span>History
+            </div>
+            <div class="nav-item" onclick="switchTab('profile')">
+                <span class="nav-icon">👤</span>Profile
+            </div>
+            <div class="nav-item" onclick="openAdminLock()">
+                <span class="nav-icon">⚙️</span>Admin
+            </div>
+        </nav>
+    </div>
+
+    <script>
+        const PIN = "1234";
+        let allUsers = JSON.parse(localStorage.getItem('ff_all_users')) || [];
+        let user = JSON.parse(localStorage.getItem('ff_user')) || null;
+        let matches = JSON.parse(localStorage.getItem('ff_matches')) || [];
+        let history = JSON.parse(localStorage.getItem('ff_history')) || [];
+        let pendingDeposits = JSON.parse(localStorage.getItem('ff_pending_dep')) || [];
+        let pendingWithdraws = JSON.parse(localStorage.getItem('ff_pending_wit')) || [];
+        let notifications = JSON.parse(localStorage.getItem('ff_notifs')) || []; 
+        let adminQR = localStorage.getItem('ff_admin_qr') || "";
+        let supportNum = localStorage.getItem('ff_support_num') || "";
+
+        let currentOTP = null;
+        let forgotTargetEmail = null;
+        let lastTopPlayerUID = localStorage.getItem('ff_last_top_uid') || "";
+
+        function playNotifSound() {
+            const sound = document.getElementById('notif-sound');
+            if(sound) {
+                sound.currentTime = 0;
+                sound.play().catch(e => console.log("Sound blocked."));
+            }
+        }
+
+        /* --- LEADERBOARD 1s REFRESH & ALERTS --- */
+        setInterval(() => {
+            if (user) {
+                allUsers = JSON.parse(localStorage.getItem('ff_all_users')) || [];
+                renderLeaderboard();
+                checkLeaderboardAlerts();
+            }
+        }, 1000);
+
+        function checkLeaderboardAlerts() {
+            if (allUsers.length === 0) return;
+            const sorted = [...allUsers].sort((a, b) => b.balance - a.balance);
+            const currentTop = sorted[0];
+            
+            if (currentTop.uid !== lastTopPlayerUID) {
+                lastTopPlayerUID = currentTop.uid;
+                localStorage.setItem('ff_last_top_uid', lastTopPlayerUID);
+                allUsers.forEach(u => {
+                   notify(u.uid, "🏆 New #1 Ranked Player!", `${currentTop.ign} is now the Top Player on FF ELITE!`);
+                });
+            }
+        }
+
+        function viewPlayers(mid) {
+            const m = matches.find(x => x.id === mid);
+            if(!m) return;
+            document.getElementById('modal-match-title').innerText = m.title;
+            document.getElementById('modal-player-search').value = ""; 
+            const listDiv = document.getElementById('modal-player-list');
+            listDiv.innerHTML = m.players.map((p, i) => `
+                <div class="history-item modal-item-row" data-search="${p.ign.toLowerCase()} ${p.uid}">
+                    <span><b>${i+1}. ${p.ign}</b></span>
+                    <small style="color:var(--gray)">UID: ${p.uid}</small>
+                </div>
+            `).join('') || "<p style='text-align:center; color:gray;'>No players joined yet</p>";
+            document.getElementById('player-list-modal').classList.remove('hidden');
+        }
+
+        function filterModalPlayers() {
+            const q = document.getElementById('modal-player-search').value.toLowerCase();
+            document.querySelectorAll('.modal-item-row').forEach(row => {
+                const text = row.getAttribute('data-search');
+                row.classList.toggle('hidden', !text.includes(q));
+            });
+        }
+
+        function closePlayerModal() { document.getElementById('player-list-modal').classList.add('hidden'); }
+
+        function adminPayByUID() {
+            const targetUID = document.getElementById('admin-pay-uid').value.trim();
+            const amount = parseInt(document.getElementById('admin-pay-amt').value);
+            if(!targetUID || isNaN(amount) || amount <= 0) return alert("Enter valid UID and Amount!");
+            const targetUserIdx = allUsers.findIndex(u => u.uid === targetUID);
+            if(targetUserIdx === -1) return alert("User with this UID not found!");
+            allUsers[targetUserIdx].balance += amount;
+            history.push({id: Date.now(), uid: targetUID, type: 'Credit', msg: 'Manual Credit by Admin', amt: amount, status: 'resolved'});
+            notify(targetUID, "Balance Added! 💰", `Admin sent ₹${amount} to your wallet.`);
+            save(); updateUI(); alert(`Success! ₹${amount} sent to UID: ${targetUID}`);
+            document.getElementById('admin-pay-uid').value = "";
+            document.getElementById('admin-pay-amt').value = "";
+        }
+
+        function toggleAuth(type) {
+            document.getElementById('form-login').classList.toggle('hidden', type === 'signup');
+            document.getElementById('form-signup').classList.toggle('hidden', type === 'login');
+            document.getElementById('tab-login').classList.toggle('active', type === 'login');
+            document.getElementById('tab-signup').classList.toggle('active', type === 'signup');
+        }
+
+        function showForgot() {
+            document.getElementById('auth-main-view').classList.add('hidden');
+            document.getElementById('auth-forgot-view').classList.remove('hidden');
+        }
+
+        function hideForgot() {
+            document.getElementById('auth-main-view').classList.remove('hidden');
+            document.getElementById('auth-forgot-view').classList.add('hidden');
+        }
+
+        function appSignup() {
+            const email = document.getElementById('sig-email').value.trim();
+            const pass = document.getElementById('sig-pass').value.trim();
+            const ign = document.getElementById('sig-ign').value.trim();
+            const uid = document.getElementById('sig-uid').value.trim();
+            if(!email || !pass || !ign || !uid) return alert("Fill all fields!");
+            if(allUsers.find(u => u.email === email)) return alert("Email already exists!");
+            user = { ign, uid, email, pass, balance: 10, pic: "", matchesPlayed: 0 };
+            allUsers.push(user);
+            history.push({id: Date.now(), uid: uid, type: 'Credit', msg: 'Sign-up Bonus', amt: 10, status: 'resolved'});
+            save(); alert("Account Created! You can now Login."); toggleAuth('login');
+        }
+
+        function appLogin() {
+            const email = document.getElementById('log-email').value.trim();
+            const pass = document.getElementById('log-pass').value.trim();
+            const foundUser = allUsers.find(u => u.email === email && u.pass === pass);
+            if(foundUser) { user = foundUser; save(); window.location.reload(); } else { alert("Invalid Credentials!"); }
+        }
+
+        function sendOTP() {
+            const email = document.getElementById('forgot-email').value.trim();
+            const found = allUsers.find(u => u.email === email);
+            if(found) {
+                currentOTP = Math.floor(1000 + Math.random() * 9000);
+                forgotTargetEmail = email;
+                alert("DEBUG: OTP sent to Gmail is: " + currentOTP);
+                document.getElementById('auth-forgot-view').classList.add('hidden');
+                document.getElementById('auth-otp-view').classList.remove('hidden');
+            } else { alert("Email not found!"); }
+        }
+
+        function verifyOTP() {
+            const input = document.getElementById('otp-input').value;
+            if(input == currentOTP) {
+                user = allUsers.find(u => u.email === forgotTargetEmail);
+                save(); alert("Access Granted!"); window.location.reload();
+            } else { alert("Wrong OTP!"); }
+        }
+
+        if(user) {
+            document.getElementById('page-login').classList.add('hidden');
+            document.getElementById('app-main').classList.remove('hidden');
+            updateUI();
+        }
+
+        function copyToClipboard(text) {
+            if (!text || text === 'WAITING') return;
+            navigator.clipboard.writeText(text).then(() => {
+                showToast("Copied!", text + " copied to clipboard.");
+            });
+        }
+
+        function getRank(played) {
+            if (played >= 50) return { title: "Elite", class: "rank-elite", next: 100, icon: "👑" };
+            if (played >= 20) return { title: "Gold", class: "rank-gold", next: 50, icon: "🥇" };
+            if (played >= 5) return { title: "Silver", class: "rank-silver", next: 20, icon: "🥈" };
+            return { title: "Bronze", class: "rank-bronze", next: 5, icon: "🥉" };
+        }
+
+        function renderRank() {
+            const played = user.matchesPlayed || 0;
+            const rank = getRank(played);
+            document.getElementById('rank-display').innerHTML = `<span class="rank-badge ${rank.class}">${rank.icon} ${rank.title}</span>`;
+            const prevMilestone = rank.title === "Silver" ? 5 : rank.title === "Gold" ? 20 : rank.title === "Elite" ? 50 : 0;
+            const progress = ((played - prevMilestone) / (rank.next - prevMilestone)) * 100;
+            document.getElementById('xp-bar').style.width = Math.min(progress, 100) + "%";
+            document.getElementById('xp-text').innerText = `${played} / ${rank.next} Matches for next Rank`;
+        }
+
+        function notify(targetUid, title, text) {
+            const newNotif = { id: Date.now(), uid: targetUid, title, text, read: false };
+            notifications.push(newNotif);
+            if(user && targetUid === user.uid) { showToast(title, text); }
+            save(); updateUI();
+        }
+
+        function showToast(title, text) {
+            playNotifSound();
+            const container = document.getElementById('notification-container');
+            const toast = document.createElement('div');
+            toast.className = 'notif-toast';
+            toast.innerHTML = `<strong>${title}</strong><br>${text}`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.style.opacity = '0'; setTimeout(()=>toast.remove(), 500); }, 4000);
+        }
+
+        function renderNotifs() {
+            const userNotifs = notifications.filter(n => n.uid === user.uid).reverse();
+            const unreadCount = userNotifs.filter(n => !n.read).length;
+            const badge = document.getElementById('notif-badge');
+            if(unreadCount > 0) {
+                badge.innerText = unreadCount;
+                badge.classList.remove('hidden');
+            } else { badge.classList.add('hidden'); }
+            document.getElementById('notification-list').innerHTML = userNotifs.map(n => `
+                <div class="history-item" style="${!n.read ? 'border-left: 4px solid var(--primary)' : 'border-left-color: #333'}">
+                    <div>
+                        <small style="color:var(--gray); font-size:10px;">${new Date(n.id).toLocaleString()}</small><br>
+                        <b>${n.title}</b><br><span>${n.text}</span>
+                    </div>
+                </div>`).join('') || "<p style='text-align:center; color:gray;'>No new alerts</p>";
+        }
+
+        function clearNotifs() { notifications = notifications.filter(n => n.uid !== user.uid); save(); updateUI(); }
+
+        function updateUI() {
+            let masterUser = allUsers.find(u => u.uid === user.uid);
+            if(masterUser) { user = {...masterUser}; }
+            document.getElementById('user-ign').innerText = user.ign;
+            document.getElementById('user-balance').innerText = "₹" + user.balance;
+            document.getElementById('prof-ign').innerText = user.ign;
+            document.getElementById('prof-uid').innerText = user.uid;
+            const avatarBox = document.getElementById('avatar-container');
+            if(user.pic) { avatarBox.innerHTML = `<img src="${user.pic}" class="profile-pic">`; } 
+            else { avatarBox.innerHTML = `<span class="default-avatar">👤</span>`; }
+            if(adminQR) {
+                document.getElementById('player-qr-view').innerHTML = `<img src="${adminQR}">`;
+                document.getElementById('admin-qr-url').value = adminQR;
+            }
+            if(supportNum) { document.getElementById('admin-wa-num').value = supportNum; }
+            renderMatches(); renderHistory(); renderAdminLists(); renderLeaderboard(); renderNotifs(); renderRank();
+        }
+
+        /* --- UPDATED: TOP 3 GALLERY + TOP 100 LIST + ELITE BADGE --- */
+        function renderLeaderboard() {
+            const list = document.getElementById('leaderboard-list');
+            if (!list) return;
+            const sorted = [...allUsers].sort((a, b) => b.balance - a.balance).slice(0, 100);
+            
+            const eliteBadge = `<span class="elite-verify" title="Elite Player">✓</span>`;
+
+            // Update Podium Gallery (Top 3)
+            if (sorted[0]) {
+                document.getElementById('p1-name').innerHTML = sorted[0].ign + eliteBadge;
+                document.getElementById('p1-amt').innerText = "₹" + sorted[0].balance;
+                document.getElementById('p1-img').innerHTML = sorted[0].pic ? `<img src="${sorted[0].pic}" style="width:100%; height:100%; border-radius:50%">` : "🥇";
+            }
+            if (sorted[1]) {
+                document.getElementById('p2-name').innerHTML = sorted[1].ign + eliteBadge;
+                document.getElementById('p2-amt').innerText = "₹" + sorted[1].balance;
+                document.getElementById('p2-img').innerHTML = sorted[1].pic ? `<img src="${sorted[1].pic}" style="width:100%; height:100%; border-radius:50%">` : "🥈";
+            }
+            if (sorted[2]) {
+                document.getElementById('p3-name').innerHTML = sorted[2].ign + eliteBadge;
+                document.getElementById('p3-amt').innerText = "₹" + sorted[2].balance;
+                document.getElementById('p3-img').innerHTML = sorted[2].pic ? `<img src="${sorted[2].pic}" style="width:100%; height:100%; border-radius:50%">` : "🥉";
+            }
+
+            // Update List (starting from index 3)
+            list.innerHTML = sorted.map((u, index) => {
+                const isMe = u.uid === user.uid;
+                const r = getRank(u.matchesPlayed || 0);
+                const isElite = index < 10; // Top 10 get the Elite Badge in the list
+                
+                return `
+                    <div class="history-item" style="${isMe ? 'border-color:var(--primary); background:rgba(0,255,204,0.1)' : ''}">
+                        <div style="display:flex; align-items:center; gap:10px;">
+                            <span style="color:var(--gray); font-weight:bold; width:25px;">#${index+1}</span>
+                            <div>
+                                <span style="${isMe ? 'color:var(--primary); font-weight:bold;' : ''}">${u.ign}${isElite ? eliteBadge : ''}</span><br>
+                                <span class="rank-badge ${r.class}" style="font-size:8px; padding:1px 5px;">${r.title}</span>
+                            </div>
+                        </div>
+                        <b style="color:var(--primary)">₹${u.balance}</b>
+                    </div>`;
+            }).join('');
+        }
+
+        function toggleEditProfile() {
+            document.getElementById('profile-view').classList.toggle('hidden');
+            document.getElementById('profile-edit').classList.toggle('hidden');
+        }
+
+        function saveProfile() {
+            const newIgn = document.getElementById('edit-ign').value;
+            const newUid = document.getElementById('edit-uid').value;
+            const newPic = document.getElementById('edit-pic-url').value;
+            if(newIgn && newUid) {
+                let uIdx = allUsers.findIndex(u => u.uid === user.uid);
+                allUsers[uIdx].ign = newIgn;
+                allUsers[uIdx].uid = newUid;
+                allUsers[uIdx].pic = newPic;
+                user = {...allUsers[uIdx]};
+                save(); updateUI(); toggleEditProfile();
+                alert("Profile Updated!");
+            }
+        }
+
+        function userLogout() { if(confirm("Logout?")) { localStorage.removeItem('ff_user'); location.reload(); } }
+
+        function contactSupport() {
+            if(!supportNum) return alert("Support number not set!");
+            window.open(`https://wa.me/${supportNum}`, '_blank');
+        }
+
+        function adminClearHistory() { if(confirm("Delete all history?")) { history = []; save(); updateUI(); } }
+
+        function handleDeposit(idx, action) {
+            let dep = pendingDeposits[idx];
+            let uIdx = allUsers.findIndex(u => u.uid === dep.uid);
+            let hIdx = history.findIndex(h => h.id === dep.id);
+            if(action === 'approve') {
+                if(uIdx !== -1) allUsers[uIdx].balance += dep.amt;
+                if(hIdx !== -1) history[hIdx].status = 'resolved';
+                notify(dep.uid, "Deposit Approved! ✅", `₹${dep.amt} added to wallet.`);
+            } else { 
+                if(hIdx !== -1) history[hIdx].status = 'cancelled'; 
+                notify(dep.uid, "Deposit Rejected ❌", `Ref: ${dep.ref} was invalid.`);
+            }
+            pendingDeposits.splice(idx, 1); save(); updateUI();
+        }
+
+        function handleWithdraw(idx, action) {
+            let wit = pendingWithdraws[idx];
+            let uIdx = allUsers.findIndex(u => u.uid === wit.uid);
+            let hIdx = history.findIndex(h => h.id === wit.id);
+            if(action === 'approve') {
+                if(hIdx !== -1) history[hIdx].status = 'resolved';
+                notify(wit.uid, "Payout Sent! 💸", `₹${wit.amt} sent to ${wit.upi}.`);
+            } else {
+                if(uIdx !== -1) allUsers[uIdx].balance += wit.amt; 
+                if(hIdx !== -1) history[hIdx].status = 'cancelled';
+                notify(wit.uid, "Withdrawal Failed ❌", `₹${wit.amt} returned.`);
+            }
+            pendingWithdraws.splice(idx, 1); save(); updateUI();
+        }
+
+        function submitDeposit() {
+            const amt = parseInt(document.getElementById('dep-amt').value);
+            const ref = document.getElementById('dep-ref').value;
+            if(amt > 0 && ref) {
+                const id = Date.now();
+                pendingDeposits.push({id, ign: user.ign, uid: user.uid, amt, ref});
+                history.push({id, uid: user.uid, type:'Credit', msg:'Deposit Pending', amt, status:'pending'});
+                save(); updateUI(); alert("Submitted!");
+            }
+        }
+
+        function submitWithdrawal() {
+            const amt = parseInt(document.getElementById('wit-amt').value);
+            const upi = document.getElementById('wit-upi').value;
+            if(amt >= 100 && upi && user.balance >= amt) {
+                const id = Date.now();
+                let uIdx = allUsers.findIndex(u => u.uid === user.uid);
+                allUsers[uIdx].balance -= amt;
+                pendingWithdraws.push({id, ign: user.ign, uid: user.uid, amt, upi});
+                history.push({id, uid: user.uid, type:'Debit', msg:'Withdrawal Pending', amt, status:'pending'});
+                save(); updateUI(); alert("Requested!");
+            } else { alert("Insufficient balance or Min ₹100"); }
+        }
+
+        function renderMatches() {
+            const searchTerm = document.getElementById('match-search').value.toLowerCase();
+            const filtered = matches.filter(m => m.title.toLowerCase().includes(searchTerm));
+            document.getElementById('match-display-list').innerHTML = filtered.map(m => {
+                const joined = m.players.some(p => p.uid === user.uid);
+                return `<div class="match-card" style="background-image: linear-gradient(rgba(0,0,0,0.3), rgba(0,0,0,0.4)), url('${m.bgImage}')">
+                    <div class="match-content">
+                        <b>${m.title}</b><br>
+                        <small>Entry: ₹${m.fee} | Slots: ${m.players.length}/${m.limit}</small><br>
+                        <div style="display:flex; align-items:center; gap:10px; margin-top:5px;">
+                            ${joined ? `
+                            <div style="font-size:12px; display:flex; gap:8px;">
+                                ID: <span class="copy-box" onclick="copyToClipboard('${m.roomId}')">${m.roomId || 'WAITING'}</span>
+                                PASS: <span class="copy-box" onclick="copyToClipboard('${m.roomPass}')">${m.roomPass || 'WAITING'}</span>
+                            </div>` :
+                            (m.players.length >= m.limit ? `<button class="btn-sm btn-danger" disabled>FULL</button>` : `<button class="btn-sm" style="background:var(--primary)" onclick="joinMatch(${m.id}, ${m.fee})">JOIN NOW</button>`)}
+                            <button class="btn-sm" style="background:rgba(255,255,255,0.1); color:white; border:1px solid #444;" onclick="viewPlayers(${m.id})">VIEW MORE (${m.players.length} Joined)</button>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('') || "<p style='text-align:center; color:gray;'>No matches</p>";
+        }
+
+        function renderHistory() {
+            const userHistory = history.filter(h => h.uid === user.uid).slice().reverse();
+            document.getElementById('wallet-history-list').innerHTML = userHistory
+                .filter(h => h.msg.includes('Deposit') || h.msg.includes('Withdrawal') || h.msg.includes('Bonus') || h.msg.includes('Credit'))
+                .map(h => `<div class="history-item"><span>${h.msg}</span><b>₹${h.amt} <span class="status-badge status-${h.status}">${h.status}</span></b></div>`).join('');
+            document.getElementById('history-display-list').innerHTML = userHistory
+                .filter(h => h.msg.includes('Joined'))
+                .map(h => `<div class="history-item"><span>${h.msg}</span><b>- ₹${h.amt}</b></div>`).join('') || "No match history";
+        }
+
+        function joinMatch(mid, fee) {
+            let m = matches.find(x => x.id === mid);
+            if(user.balance < fee) return alert("Insufficient balance!");
+            document.getElementById('waiting-overlay').classList.remove('hidden');
+            setTimeout(() => {
+                let uIdx = allUsers.findIndex(u => u.uid === user.uid);
+                allUsers[uIdx].balance -= fee;
+                allUsers[uIdx].matchesPlayed = (allUsers[uIdx].matchesPlayed || 0) + 1;
+                m.players.push({ign: user.ign, uid: user.uid});
+                history.push({id: Date.now(), uid: user.uid, type:'Debit', msg:`Joined ${m.title}`, amt: fee, status:'resolved'});
+                save(); updateUI(); 
+                document.getElementById('waiting-overlay').classList.add('hidden');
+            }, 800);
+        }
+
+        function adminAddMatch() {
+            const t = document.getElementById('m-title').value;
+            const f = document.getElementById('m-fee').value;
+            if(t && f) {
+                matches.push({ id: Date.now(), title: t, fee: parseInt(f), limit: 48, bgImage: "https://i.imgur.com/8QG9Xn6.jpeg", players: [], roomId: '', roomPass: '' });
+                save(); updateUI(); alert("Match Created!");
+            }
+        }
+
+        function renderAdminLists() {
+            document.getElementById('admin-dep-list').innerHTML = pendingDeposits.map((d, i) => `
+                <div class="history-item">
+                    <span>${d.ign} (₹${d.amt})<br><small>Ref: ${d.ref}</small></span>
+                    <div>
+                        <button class="btn-sm" style="background:var(--primary)" onclick="handleDeposit(${i}, 'approve')">✔</button>
+                        <button class="btn-sm btn-danger" onclick="handleDeposit(${i}, 'reject')">✖</button>
+                    </div>
+                </div>`).join('') || "None";
+            document.getElementById('admin-wit-list').innerHTML = pendingWithdraws.map((w, i) => `
+                <div class="history-item">
+                    <span>${w.ign} (₹${w.amt})<br><small>UPI: ${w.upi}</small></span>
+                    <div>
+                        <button class="btn-sm" style="background:var(--primary)" onclick="handleWithdraw(${i}, 'approve')">✔</button>
+                        <button class="btn-sm btn-danger" onclick="handleWithdraw(${i}, 'reject')">✖</button>
+                    </div>
+                </div>`).join('') || "None";
+            document.getElementById('admin-match-manage-list').innerHTML = matches.map(m => `
+                <div class="admin-section">
+                    <b>${m.title}</b>
+                    <input type="text" id="rid-${m.id}" placeholder="Room ID" value="${m.roomId || ''}">
+                    <input type="text" id="rpass-${m.id}" placeholder="Room Pass" value="${m.roomPass || ''}">
+                    <button class="btn-sm" style="background:var(--primary)" onclick="updateRoom(${m.id})">Update Info</button>
+                    <button class="btn-sm btn-danger" onclick="deleteMatch(${m.id})">Delete</button>
+                </div>`).join('');
+        }
+
+        function updateRoom(mid) {
+            let m = matches.find(x => x.id === mid);
+            m.roomId = document.getElementById(`rid-${mid}`).value;
+            m.roomPass = document.getElementById(`rpass-${mid}`).value;
+            save(); updateUI(); alert("Updated!");
+        }
+
+        function deleteMatch(mid) { if(confirm("Delete?")){ matches = matches.filter(m => m.id !== mid); save(); updateUI(); } }
+
+        function save() {
+            localStorage.setItem('ff_all_users', JSON.stringify(allUsers));
+            localStorage.setItem('ff_user', JSON.stringify(user));
+            localStorage.setItem('ff_matches', JSON.stringify(matches));
+            localStorage.setItem('ff_history', JSON.stringify(history));
+            localStorage.setItem('ff_pending_dep', JSON.stringify(pendingDeposits));
+            localStorage.setItem('ff_pending_wit', JSON.stringify(pendingWithdraws));
+            localStorage.setItem('ff_notifs', JSON.stringify(notifications));
+            localStorage.setItem('ff_admin_qr', adminQR);
+            localStorage.setItem('ff_support_num', supportNum);
+        }
+
+        function toggleWallet(type) {
+            document.getElementById('tgl-dep').classList.toggle('active', type === 'dep');
+            document.getElementById('tgl-wit').classList.toggle('active', type === 'wit');
+            document.getElementById('wallet-dep-section').classList.toggle('hidden', type !== 'dep');
+            document.getElementById('wallet-wit-section').classList.toggle('hidden', type !== 'wit');
+        }
+
+        function openAdminLock() { 
+            document.getElementById('page-admin-lock').classList.remove('hidden'); 
+            document.getElementById('app-main').classList.add('hidden'); 
+        }
+
+        function closeAdminLock() {
+            document.getElementById('page-admin-lock').classList.add('hidden'); 
+            document.getElementById('app-main').classList.remove('hidden');
+        }
+
+        function verifyAdmin() { 
+            if(document.getElementById('admin-pin').value === PIN) { 
+                document.getElementById('page-admin-lock').classList.add('hidden'); 
+                document.getElementById('app-main').classList.remove('hidden'); 
+                switchTab('admin'); 
+            } else { alert("Wrong PIN"); } 
+        }
+ 
+        function switchTab(tab) {
+            document.querySelectorAll('.tab-content').forEach(t => t.classList.add('hidden'));
+            document.getElementById('tab-' + tab).classList.remove('hidden');
+            document.querySelectorAll('.nav-item').forEach(ni => ni.classList.remove('active'));
+            const navs = document.querySelectorAll('.nav-item');
+            if(tab === 'home') navs[0].classList.add('active');
+            if(tab === 'ranks') navs[1].classList.add('active');
+            if(tab === 'notifs') {
+                navs[2].classList.add('active');
+                notifications.forEach(n => { if(n.uid === user.uid) n.read = true; });
+                save(); updateUI();
+            }
+            if(tab === 'history') navs[3].classList.add('active');
+            if(tab === 'profile') navs[4].classList.add('active');
+            if(tab === 'admin') navs[5].classList.add('active');
+        }
+
+        function saveSettings() {
+            adminQR = document.getElementById('admin-qr-url').value;
+            supportNum = document.getElementById('admin-wa-num').value;
+            save(); updateUI(); alert("Saved!");
+        }
+    </script>
+</body>
+</html>
